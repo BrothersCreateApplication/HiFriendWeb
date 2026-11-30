@@ -1,3 +1,5 @@
+import "server-only";
+
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { cache } from "react";
@@ -243,4 +245,4 @@ export async function deleteMedia(name: string) {
 }
 
 /** Tên file an toàn: chỉ chữ thường không dấu, số, gạch nối. */
-export const SAFE_MEDIA_NAME = /^[a-z0-9][a-z0-9-]*\.(webp|gif)$/;
+export const SAFE_MEDIA_NAME = /^[a-z0-9][a-z0-9-]{0,119}\.(webp|gif)$/;

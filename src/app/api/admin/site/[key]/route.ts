@@ -25,6 +25,15 @@ const img = (v: unknown) => {
   const s = str(v, 1000);
   return s && /^(\/|https:\/\/)/.test(s) ? s : "";
 };
+const webUrl = (v: unknown) => {
+  const s = str(v, 500);
+  if (!s) return "";
+  try {
+    return new URL(s).protocol === "https:" ? s : "";
+  } catch {
+    return "";
+  }
+};
 const href = (v: unknown) => {
   const s = str(v, 500);
   if (!s) return "";
@@ -101,7 +110,7 @@ async function current(key: Key) {
 export async function GET(req: NextRequest, ctx: Ctx) {
   const key = (await ctx.params).key as Key;
   if (!KEYS.includes(key)) return NextResponse.json({ error: "Không có mục này" }, { status: 404 });
-  const auth = requireAdmin(req, AREA[key]);
+  const auth = await requireAdmin(req, AREA[key]);
   if (auth.res) return auth.res;
   try {
     return NextResponse.json({ data: await current(key), saved: (await readDoc(key as DocKey)) !== null }, { headers: { "Cache-Control": "no-store" } });
@@ -114,7 +123,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
 export async function PUT(req: NextRequest, ctx: Ctx) {
   const key = (await ctx.params).key as Key;
   if (!KEYS.includes(key)) return NextResponse.json({ error: "Không có mục này" }, { status: 404 });
-  const auth = requireAdmin(req, AREA[key]);
+  const auth = await requireAdmin(req, AREA[key]);
   if (auth.res) return auth.res;
   const s = auth.session;
   try {
@@ -130,11 +139,14 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
       if (new Set(list.map((x) => x.slug)).size !== list.length) return NextResponse.json({ error: "Hai chi nhánh trùng đường dẫn (slug)." }, { status: 400 });
       if (s.role === "branch") {
         // Quản lý chi nhánh chỉ được sửa chi nhánh của mình
-        const mine = list.find((x) => x.shortName === s.branch || x.name === s.branch);
-        if (!mine) return NextResponse.json({ error: "Bạn chỉ được sửa chi nhánh của mình." }, { status: 403 });
         const cur = await getStores();
-        list = cur.map((x) => (x.slug === mine.slug ? mine : x));
-        detail = mine.name;
+        const existing = cur.find((x) => x.slug === s.branch || x.shortName === s.branch || x.name === s.branch);
+        if (!existing) return NextResponse.json({ error: "Không xác định được chi nhánh của tài khoản." }, { status: 403 });
+        const submitted = list.find((x) => x.slug === existing.slug) ?? list.find((x) => x.shortName === s.branch || x.name === s.branch);
+        if (!submitted) return NextResponse.json({ error: "Bạn chỉ được sửa chi nhánh của mình." }, { status: 403 });
+        const mine = { ...submitted, slug: existing.slug };
+        list = cur.map((x) => (x.slug === existing.slug ? mine : x));
+        detail = existing.name;
       } else detail = list.map((x) => x.shortName).join(", ");
       data = list;
     } else if (key === "notices") {
@@ -146,7 +158,12 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
       const out: SiteDoc = { ...DEFAULT_SITE };
       for (const k of Object.keys(DEFAULT_SITE) as (keyof SiteInfo)[]) {
         if (k === "telegramChatBranches") continue;
-        (out as Record<string, unknown>)[k] = k === "ogImage" ? img(i[k]) : str(i[k], k.startsWith("seo") ? 300 : 200);
+        const value = k === "ogImage"
+          ? img(i[k])
+          : ["website", "facebook", "zalo", "youtube", "tiktok"].includes(k)
+            ? webUrl(i[k])
+            : str(i[k], k.startsWith("seo") ? 300 : 200);
+        (out as Record<string, unknown>)[k] = value;
       }
       const tb = (i.telegramChatBranches ?? {}) as Record<string, unknown>;
       out.telegramChatBranches = Object.fromEntries(Object.entries(tb).map(([b, v]) => [str(b, 60), str(v, 40)]).filter(([b, v]) => b && v));
@@ -189,7 +206,7 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
       const list = arr(input, 500, (r) => {
         const from = normalizePath(str(r.from, 500));
         const toRaw = str(r.to, 500);
-        const to = /^https?:\/\//i.test(toRaw) ? toRaw : normalizePath(toRaw);
+        const to = normalizePath(toRaw);
         if (!from || from === "/" || !toRaw || from === to) return null;
         return { from, to, code: r.code === 302 ? 302 : 301, note: str(r.note, 200) || undefined, auto: r.auto === true || undefined, createdAt: str(r.createdAt, 40) || new Date().toISOString() } as RedirectRule;
       });

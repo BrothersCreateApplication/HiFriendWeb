@@ -17,7 +17,7 @@ function canManage(actor: Role, target: StaffAccount["role"]) {
 }
 
 export async function GET(req: NextRequest) {
-  const auth = requireAdmin(req, "staff");
+  const auth = await requireAdmin(req, "staff");
   if (auth.res) return auth.res;
   try {
     return NextResponse.json({ items: (await listStaff()).map(toPublic), me: { uid: auth.session.uid, role: auth.session.role } });
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
 
 /** Tạo (không có id) hoặc sửa (có id) tài khoản. */
 export async function POST(req: NextRequest) {
-  const auth = requireAdmin(req, "staff");
+  const auth = await requireAdmin(req, "staff");
   if (auth.res) return auth.res;
   const s = auth.session;
   try {
@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     if (!role) return NextResponse.json({ error: "Chọn vai trò." }, { status: 400 });
     if (role === "branch" && !branch) return NextResponse.json({ error: "Quản lý chi nhánh cần chọn chi nhánh." }, { status: 400 });
     if (password && password.length < 10) return NextResponse.json({ error: "Mật khẩu tối thiểu 10 ký tự." }, { status: 400 });
+    if (password.length > 256) return NextResponse.json({ error: "Mật khẩu tối đa 256 ký tự." }, { status: 400 });
     if (list.some((a) => a.email === email && a.id !== b.id)) return NextResponse.json({ error: "Email này đã có tài khoản khác dùng." }, { status: 409 });
 
     const id = str(b.id, 40);
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = requireAdmin(req, "staff");
+  const auth = await requireAdmin(req, "staff");
   if (auth.res) return auth.res;
   const s = auth.session;
   try {

@@ -15,6 +15,14 @@ export type LienHeContent = {
 // 26/11/2026: chữ đầu trang, đoạn giới thiệu, địa chỉ / điện thoại / email / website lấy từ trang admin
 // (Trang > Liên hệ, Thông tin website). Trang page.tsx (máy chủ) đọc dữ liệu rồi truyền vào đây.
 export default function LienHeView({ c }: { c: LienHeContent }) {
+  let website = "";
+  try {
+    const url = new URL(c.website);
+    if (url.protocol === "https:") website = c.website;
+  } catch {
+    // Bỏ qua link không hợp lệ từ dữ liệu cũ.
+  }
+
   // 26/11/2026: 2 form trang Liên hệ gửi dữ liệu thật về server (trước đây không gửi đi đâu)
   const [msgState, setMsgState] = useState<SendState>("idle");
   const [msgError, setMsgError] = useState("");
@@ -145,7 +153,9 @@ export default function LienHeView({ c }: { c: LienHeContent }) {
                     </div>
                     <div>
                       <h4 className="font-druk-wide text-[12px] tracking-[0.15em] text-black/50 uppercase">WEBSITE</h4>
-                      <a href={c.website} className="font-suisse text-[17px] leading-[23.8px] text-black hover:text-black/60 transition-colors">{c.website.replace(/^https?:\/\//, "").replace(/\/$/, "").replace(/^(?!www\.)/, "www.")}</a>
+                      {website ? (
+                        <a href={website} className="font-suisse text-[17px] leading-[23.8px] text-black hover:text-black/60 transition-colors">{website.replace(/^https?:\/\//, "").replace(/\/$/, "").replace(/^(?!www\.)/, "www.")}</a>
+                      ) : <span className="font-suisse text-[17px] text-black/50">Chưa cập nhật</span>}
                     </div>
                   </div>
                 </div>

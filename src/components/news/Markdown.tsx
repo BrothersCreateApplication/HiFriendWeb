@@ -92,6 +92,17 @@ function dropEmptyHeadings(blocks: Block[]): Block[] {
   });
 }
 
+function safeLink(raw: string): string | null {
+  const href = raw.trim();
+  if (href.startsWith("/") && !href.startsWith("//") && !href.startsWith("/\\")) return href;
+  try {
+    const url = new URL(href);
+    return ["http:", "https:", "mailto:", "tel:"].includes(url.protocol) ? href : null;
+  } catch {
+    return null;
+  }
+}
+
 function inline(text: string): ReactNode[] {
   const out: ReactNode[] = [];
   const re = /\*\*(.+?)\*\*|\*(.+?)\*|\[(.+?)\]\((.+?)\)/g;
@@ -103,11 +114,14 @@ function inline(text: string): ReactNode[] {
     else if (m[2]) out.push(<em key={m.index}>{m[2]}</em>);
     else if (m[3]) {
       const cls = "underline underline-offset-2 text-[#e92a90] hover:opacity-70";
+      const href = safeLink(m[4]);
       out.push(
-        m[4].startsWith("/") ? (
-          <Link key={m.index} href={m[4]} className={cls}>{m[3]}</Link>
+        href?.startsWith("/") ? (
+          <Link key={m.index} href={href} className={cls}>{m[3]}</Link>
+        ) : href ? (
+          <a key={m.index} href={href} className={cls} target="_blank" rel="noopener noreferrer">{m[3]}</a>
         ) : (
-          <a key={m.index} href={m[4]} className={cls} target="_blank" rel="noopener noreferrer">{m[3]}</a>
+          <span key={m.index}>{m[3]}</span>
         )
       );
     }

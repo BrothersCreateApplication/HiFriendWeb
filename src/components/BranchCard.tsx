@@ -31,6 +31,10 @@ export const branchCardCss = `
 @media (prefers-reduced-motion: reduce){.hfc,.hfc-img,.hfc-slash{transition:none}.hfc-dot::after{animation:none}}
 `;
 
+function Bar() {
+  return <span className="hf-cta-bar" aria-hidden="true" />;
+}
+
 export default function BranchCard({ store, index }: { store: Store; index: number }) {
   const stats = [
     { label: "Khu chơi", value: `${store.zones.length} khu` },
@@ -39,8 +43,6 @@ export default function BranchCard({ store, index }: { store: Store; index: numb
   ];
   const btn =
     "hf-cta inline-flex items-center justify-center bg-black text-white px-2 py-3 md:py-3.5 font-druk-wide font-bold uppercase text-[11px] sm:text-[13px] md:text-[15px] tracking-[0.02em] whitespace-nowrap";
-  const Bar = () => <span className="hf-cta-bar" aria-hidden="true" />;
-
   return (
     <article
       id={store.slug}

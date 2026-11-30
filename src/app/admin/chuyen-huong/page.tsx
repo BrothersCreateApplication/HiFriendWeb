@@ -39,13 +39,13 @@ function Body() {
       <Box title="Thêm chuyển hướng">
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-end" }}>
           <label className="field" style={{ flex: 1, minWidth: 220, margin: 0 }}><span>Link cũ</span><input className="input" value={from} onChange={(e) => setFrom(e.target.value)} placeholder="/tin-tuc/bai-cu" /></label>
-          <label className="field" style={{ flex: 1, minWidth: 220, margin: 0 }}><span>Chuyển tới</span><input className="input" value={to} onChange={(e) => setTo(e.target.value)} placeholder="/tin-tuc/bai-moi hoặc https://..." /></label>
+          <label className="field" style={{ flex: 1, minWidth: 220, margin: 0 }}><span>Chuyển tới</span><input className="input" value={to} onChange={(e) => setTo(e.target.value)} placeholder="/tin-tuc/bai-moi" /></label>
           <label className="field" style={{ margin: 0 }}><span>Kiểu</span>
             <select className="input" value={code} onChange={(e) => setCode(Number(e.target.value) as 301 | 302)}><option value={301}>301 – chuyển hẳn</option><option value={302}>302 – tạm thời</option></select>
           </label>
           <button type="button" className="btn primary" onClick={add} disabled={!from.trim() || !to.trim()}>Thêm vào danh sách</button>
         </div>
-        <p className="help" style={{ marginBottom: 0 }}>Có thể dán cả link đầy đủ, web tự lấy phần đường dẫn. Chỉ áp dụng cho link không còn trang (trang đang có thì vẫn mở bình thường).</p>
+        <p className="help" style={{ marginBottom: 0 }}>Chỉ chuyển hướng trong website. Có thể dán link đầy đủ, web tự lấy phần đường dẫn. Chỉ áp dụng cho link không còn trang (trang đang có thì vẫn mở bình thường).</p>
       </Box>
       <div style={{ height: 16 }} />
       <Box title={`Danh sách (${list.length})`} alt flush>

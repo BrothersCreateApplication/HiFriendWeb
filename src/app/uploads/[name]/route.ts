@@ -16,6 +16,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ name: string }
       headers: {
         "Content-Type": name.endsWith(".gif") ? "image/gif" : "image/webp",
         "Cache-Control": "public, max-age=31536000, immutable",
+        "Content-Disposition": "inline",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch {

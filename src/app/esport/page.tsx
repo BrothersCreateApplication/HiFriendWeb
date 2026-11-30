@@ -10,6 +10,7 @@ import { Star } from "@/components/BranchFeature";
 import { FCO_FANPAGE, fcoHistory, fcoMembers, fcoMoments, fcoTeam, stripFill, visibleBio } from "@/data/fcoTeam";
 import { cards } from "@/data/news";
 import { getLiveSection } from "@/lib/posts-store";
+import { serializeJsonLd } from "@/lib/safe-json";
 
 // Trang showcase đội Hi Friends FC Online (11/11/2026).
 // Danh sách bài Esport chuyển sang /tin-tuc/esport. Bản danh sách cũ: _backup-2026-11-11/esport-list/page.tsx.bak.
@@ -76,7 +77,7 @@ export default async function EsportPage() {
   const activities = await getActivities();
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
 
       {/* Hero: ảnh cả đội */}
       {/* Bỏ cụm chữ và lớp phủ tối trên ảnh (19/11/2026); giữ h1 ẩn cho Google. Khung theo tỉ lệ ảnh 2:1 để thấy trọn ảnh */}

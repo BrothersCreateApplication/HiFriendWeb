@@ -39,17 +39,24 @@ export default function BranchReviews({ reviews: initialReviews, storeSlug, stor
 
   // Load local reviews
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(storageKey);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          setReviews([...parsed, ...initialReviews]);
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      try {
+        const stored = localStorage.getItem(storageKey);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (!cancelled && Array.isArray(parsed)) {
+            setReviews([...parsed, ...initialReviews]);
+          }
         }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
-    }
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [storageKey, initialReviews]);
 
   const avgRating =

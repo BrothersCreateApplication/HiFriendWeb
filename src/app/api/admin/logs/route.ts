@@ -6,7 +6,7 @@ import { readDoc, type LogEntry } from "@/lib/site-store";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const auth = requireAdmin(req, "logs");
+  const auth = await requireAdmin(req, "logs");
   if (auth.res) return auth.res;
   try {
     const all = ((await readDoc<LogEntry[]>("logs")) ?? []).slice().reverse();

@@ -1,3 +1,5 @@
+import "server-only";
+
 // Kho cài đặt website dùng chung cho các mục admin (26/11/2026):
 // chi nhánh, thông báo, thông tin website, trang chủ, trang, menu, chuyển hướng, nhân viên, nhật ký.
 // Mỗi mục là 1 "tài liệu" JSON. Lưu ở:

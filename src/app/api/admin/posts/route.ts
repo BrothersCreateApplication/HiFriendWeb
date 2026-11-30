@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /** Danh sách tất cả bài (cả nháp) cho trang admin. */
 export async function GET(req: NextRequest) {
-  const denied = guardAdmin(req, "posts");
+  const denied = await guardAdmin(req, "posts");
   if (denied) return denied;
   try {
     const { posts, source } = await listAllPosts();
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
 /** Tạo bài mới. */
 export async function POST(req: NextRequest) {
-  const auth = requireAdmin(req, "posts");
+  const auth = await requireAdmin(req, "posts");
   if (auth.res) return auth.res;
   try {
     const input = await req.json();

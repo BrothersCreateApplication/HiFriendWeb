@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { checkPassword, setSessionCookie, signSession } from '@/lib/admin-auth';
+import { checkPassword, sameOrigin, setSessionCookie, signSession } from '@/lib/admin-auth';
 import { listStaff, saveStaff } from '@/lib/staff';
 import { appendLog } from '@/lib/site-store';
 
@@ -11,11 +11,18 @@ import { appendLog } from '@/lib/site-store';
 /* ─── Giới hạn số lần thử: 5 lần / phút theo IP + email ─── */
 const RATE_LIMIT_WINDOW = 60_000;
 const RATE_LIMIT_MAX = 5;
+const RATE_LIMIT_KEYS = 5000;
 const rateMap = new Map<string, { count: number; resetAt: number }>();
 
 function checkRateLimit(key: string): { allowed: boolean; retryAfter?: number } {
   const now = Date.now();
-  if (rateMap.size > 5000) for (const [k, v] of rateMap) if (now > v.resetAt) rateMap.delete(k);
+  if (!rateMap.has(key) && rateMap.size >= RATE_LIMIT_KEYS) {
+    for (const [k, v] of rateMap) if (now > v.resetAt) rateMap.delete(k);
+    if (rateMap.size >= RATE_LIMIT_KEYS) {
+      const oldest = rateMap.keys().next().value;
+      if (oldest) rateMap.delete(oldest);
+    }
+  }
   const entry = rateMap.get(key);
   if (!entry || now > entry.resetAt) {
     rateMap.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW });
@@ -34,15 +41,31 @@ function safeEqual(a: string, b: string) {
 
 export async function POST(req: NextRequest) {
   try {
-    if (!process.env.ADMIN_PASSWORD || !process.env.TOKEN_SECRET) {
-      return NextResponse.json({ error: 'Máy chủ chưa cấu hình ADMIN_PASSWORD / TOKEN_SECRET.' }, { status: 500 });
+    if (!sameOrigin(req)) return NextResponse.json({ error: 'Yêu cầu không hợp lệ.' }, { status: 403 });
+    if (Number(req.headers.get('content-length') ?? 0) > 16_000) {
+      return NextResponse.json({ error: 'Dữ liệu quá lớn.' }, { status: 413 });
     }
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.headers.get('x-real-ip') ?? 'local';
-    const body = await req.json().catch(() => ({}));
-    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    if (!process.env.ADMIN_PASSWORD || !process.env.TOKEN_SECRET || process.env.ADMIN_PASSWORD.length < 12) {
+      return NextResponse.json({ error: 'Máy chủ chưa sẵn sàng.' }, { status: 500 });
+    }
+    const ip = req.headers.get('x-real-ip')?.trim()
+      ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+      ?? 'local';
+    const raw = await req.text();
+    if (Buffer.byteLength(raw, 'utf8') > 16_000) {
+      return NextResponse.json({ error: 'Dữ liệu quá lớn.' }, { status: 413 });
+    }
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(raw || '{}') as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: 'Dữ liệu không hợp lệ' }, { status: 400 });
+    }
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : '';
     const password = typeof body.password === 'string' ? body.password : '';
+    if (password.length > 256) return NextResponse.json({ error: 'Sai email hoặc mật khẩu' }, { status: 401 });
 
-    const { allowed, retryAfter } = checkRateLimit(`${ip}|${email}`);
+    const { allowed, retryAfter } = checkRateLimit(`${ip.slice(0, 100)}|${email}`);
     if (!allowed) {
       return NextResponse.json(
         { error: `Quá nhiều lần thử. Vui lòng thử lại sau ${retryAfter} giây.` },
@@ -76,7 +99,7 @@ export async function POST(req: NextRequest) {
     }
 
     await appendLog({ user: who, role, action: 'Đăng nhập' });
-    const res = NextResponse.json({ ok: true });
+    const res = NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
     setSessionCookie(res, token);
     return res;
   } catch {

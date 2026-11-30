@@ -7,21 +7,34 @@ import {
   isKind, clean, normalizePhone, normalizeEmail, cleanDate,
   clientIp, rateLimited, notifyTelegram,
 } from '@/lib/leads-server';
+import { sameOrigin } from '@/lib/admin-auth';
 
 export async function POST(req: NextRequest) {
+  if (!sameOrigin(req)) {
+    return NextResponse.json({ error: 'Yêu cầu không hợp lệ' }, { status: 403 });
+  }
+  if (rateLimited(clientIp(req))) {
+    return NextResponse.json({ error: 'Bạn gửi quá nhiều lần, vui lòng thử lại sau ít phút.' }, { status: 429 });
+  }
+
+  const contentType = req.headers.get('content-type') ?? '';
+  if (!contentType.toLowerCase().startsWith('application/json')) {
+    return NextResponse.json({ error: 'Định dạng dữ liệu không hợp lệ' }, { status: 415 });
+  }
+
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const raw = await req.text();
+    if (Buffer.byteLength(raw, 'utf8') > 32_000) {
+      return NextResponse.json({ error: 'Dữ liệu quá lớn' }, { status: 413 });
+    }
+    body = JSON.parse(raw) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: 'Dữ liệu không hợp lệ' }, { status: 400 });
   }
 
   // Bẫy bot: trường ẩn "website" phải để trống. Bot điền vào thì giả vờ thành công.
   if (clean(body.website)) return NextResponse.json({ ok: true });
-
-  if (rateLimited(clientIp(req))) {
-    return NextResponse.json({ error: 'Bạn gửi quá nhiều lần, vui lòng thử lại sau ít phút.' }, { status: 429 });
-  }
 
   const kind = body.kind;
   if (!isKind(kind)) return NextResponse.json({ error: 'Thiếu loại form' }, { status: 400 });

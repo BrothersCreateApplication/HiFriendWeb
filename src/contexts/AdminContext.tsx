@@ -41,6 +41,24 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(EDIT_MODE_KEY, v ? 'true' : 'false');
   }, []);
 
+  const logout = useCallback(async () => {
+    setIsAdmin(false);
+    toggleEditMode(false);
+    localStorage.removeItem(EDIT_MODE_KEY);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    try {
+      await fetch('/api/admin/logout', { method: 'POST' });
+    } catch {}
+  }, [toggleEditMode]);
+
+  // Reset inactivity timer
+  const resetTimer = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      void logout();
+    }, INACTIVITY_TIMEOUT);
+  }, [logout]);
+
   // Verify session on mount
   useEffect(() => {
     const check = async () => {
@@ -62,16 +80,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       }
     };
     check();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Reset inactivity timer
-  const resetTimer = useCallback(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      setIsAdmin(false);
-      toggleEditMode(false);
-    }, INACTIVITY_TIMEOUT);
-  }, [toggleEditMode]);
+  }, [resetTimer]);
 
   // Track user activity
   useEffect(() => {
@@ -107,16 +116,6 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       return false;
     }
   }, [resetTimer, toggleEditMode]);
-
-  const logout = useCallback(async () => {
-    setIsAdmin(false);
-    toggleEditMode(false);
-    localStorage.removeItem(EDIT_MODE_KEY);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    try {
-      await fetch('/api/admin/logout', { method: 'POST' });
-    } catch {}
-  }, [toggleEditMode]);
 
   // Don't render children until auth check completes
   // to prevent flash of unauthenticated content

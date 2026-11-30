@@ -32,11 +32,18 @@ export default function BranchAccordion({ items }: { items: AccordionItem[] }) {
 
   // Vào trang bằng link có #slug thì mở sẵn chi nhánh đó
   useEffect(() => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    if (id && items.some((it) => it.id === id)) {
-      setOpen(id);
-      setTimeout(() => document.getElementById(`row-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    let id = "";
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
     }
+    if (!id || !items.some((it) => it.id === id)) return;
+    const timer = setTimeout(() => {
+      setOpen(id);
+      document.getElementById(`row-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 120);
+    return () => clearTimeout(timer);
   }, [items]);
 
   const toggle = (id: string) => {

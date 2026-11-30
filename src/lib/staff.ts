@@ -1,3 +1,5 @@
+import "server-only";
+
 // Tài khoản nhân viên trang quản trị (26/11/2026). Lưu trong kho cài đặt (mục "staff"), mật khẩu băm scrypt.
 import type { Role } from "@/lib/admin-auth";
 import { readDoc, writeDoc } from "@/lib/site-store";

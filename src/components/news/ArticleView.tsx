@@ -8,6 +8,7 @@ import { articleHref, cards, formatDate, internalLinks, news, relatedArticles, t
 import Markdown, { outline } from "./Markdown";
 import NewsCarousel from "./NewsCarousel";
 import { SectionTitle } from "./NewsParts";
+import { serializeJsonLd } from "@/lib/safe-json";
 
 // Bố cục theo thiết kế "Cyber" – trang chi tiết tin (PDF trang 5):
 // hero đen chữ NEWS/ESPORT, thân 3 cột (khối ưu đãi dọc · nội dung · danh sách tin), marquee cyan, Tin liên quan.
@@ -156,8 +157,8 @@ export default function ArticleView({ item, all = news }: { item: Article; all?:
 
   return (
     <div className="hf-goc-vuong">{/* Trang bài viết: mọi ảnh góc vuông (19/11/2026) */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />}
 
       {/* Bài ưu đãi Double Day: thay hero chữ NEWS bằng ảnh banner X2 giá trị nạp (19/11/2026) */}
       {item.slug === DOUBLE_DAY_SLUG ? (

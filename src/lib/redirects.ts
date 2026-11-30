@@ -31,7 +31,8 @@ export async function listRedirects(): Promise<RedirectRule[]> {
 /** Thêm/cập nhật 1 rule. Bỏ qua nếu from = to. Tự gỡ rule ngược chiều để không bị vòng lặp. */
 export async function upsertRedirect(rule: Omit<RedirectRule, "createdAt">): Promise<RedirectRule[]> {
   const from = normalizePath(rule.from);
-  const to = /^https?:\/\//i.test(rule.to) ? rule.to.trim() : normalizePath(rule.to);
+  // Chỉ chuyển hướng nội bộ để tránh biến website thành open redirect.
+  const to = normalizePath(rule.to);
   if (from === to) return listRedirects();
   const list = (await listRedirects()).filter((r) => r.from !== from && !(r.from === to && r.to === from));
   // Rule cũ trỏ tới "from" thì trỏ thẳng tới đích mới (tránh chuyển 2 lần)

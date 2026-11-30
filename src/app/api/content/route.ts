@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from '@/lib/supabase';
-import crypto from 'crypto';
+import { requireAdmin } from '@/lib/admin-auth';
 
 interface ContentRow {
   id: string;
@@ -9,44 +9,6 @@ interface ContentRow {
 }
 
 /* ─── helpers ─── */
-
-function getTokenSecret(): string {
-  const secret = process.env.TOKEN_SECRET;
-  if (!secret) {
-    throw new Error(
-      'Missing required environment variable: TOKEN_SECRET. ' +
-      'Set it in Vercel Dashboard > Environment Variables.'
-    );
-  }
-  return secret;
-}
-
-function getTokenFromCookie(req: NextRequest): string | null {
-  const cookie = req.cookies.get('admin_token');
-  return cookie?.value ?? null;
-}
-
-function verifyToken(token: string): boolean {
-  try {
-    const secret = getTokenSecret();
-    const [payloadB64, signature] = token.split('.');
-    if (!payloadB64 || !signature) return false;
-
-    const expectedSig = crypto.createHmac('sha256', secret)
-      .update(payloadB64)
-      .digest('hex');
-
-    const sigBuf = Buffer.from(signature, 'hex');
-    const expBuf = Buffer.from(expectedSig, 'hex');
-    if (sigBuf.length !== expBuf.length) return false;
-    if (!crypto.timingSafeEqual(sigBuf, expBuf)) return false;
-
-    const payload = JSON.parse(Buffer.from(payloadB64, 'base64').toString());
-    return Date.now() < payload.exp;
-  } catch {
-    return false;
-  }
-}
 
 /** Sanitize text content: strip HTML tags to prevent stored XSS */
 function sanitizeContent(value: string): string {
@@ -64,7 +26,8 @@ export async function GET() {
       .select('id, value, updated_at');
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error('[content]', error);
+      return NextResponse.json({ error: 'Không tải được nội dung.' }, { status: 500 });
     }
 
     const map: Record<string, string> = {};
@@ -74,10 +37,10 @@ export async function GET() {
       }
     }
 
-    return NextResponse.json(map);
+    return NextResponse.json(map, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Unknown error';
-    return NextResponse.json({ error: msg, note: 'Supabase not configured' }, { status: 500 });
+    console.error('[content]', e);
+    return NextResponse.json({ error: 'Không tải được nội dung.' }, { status: 500 });
   }
 }
 
@@ -87,7 +50,7 @@ const MAX_CONTENT_KEY_LENGTH = 200;
 const MAX_CONTENT_VALUE_LENGTH = 50000;
 
 function validateContentKey(id: unknown): id is string {
-  return typeof id === 'string' && id.length > 0 && id.length <= MAX_CONTENT_KEY_LENGTH;
+  return typeof id === 'string' && /^[a-zA-Z0-9_.:-]{1,200}$/.test(id) && id.length <= MAX_CONTENT_KEY_LENGTH;
 }
 
 function validateContentValue(value: unknown): value is string {
@@ -96,12 +59,14 @@ function validateContentValue(value: unknown): value is string {
 
 /* ─── PUT /api/content → upsert a single entry (admin only) ─── */
 export async function PUT(req: NextRequest) {
-  const token = getTokenFromCookie(req);
-  if (!token || !verifyToken(token)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdmin(req, 'content');
+  if (auth.res) return auth.res;
 
-  const { id, value } = await req.json();
+  const contentLength = Number(req.headers.get('content-length') ?? 0);
+  if (contentLength > MAX_CONTENT_VALUE_LENGTH + 2_000) {
+    return NextResponse.json({ error: 'Dữ liệu quá lớn.' }, { status: 413 });
+  }
+  const { id, value } = await req.json().catch(() => ({}));
   if (!validateContentKey(id) || !validateContentValue(value)) {
     return NextResponse.json(
       { error: 'Missing or invalid id/value. Value max 50KB.' },
@@ -111,12 +76,13 @@ export async function PUT(req: NextRequest) {
 
   const sanitized = sanitizeContent(value);
 
-  const { error } = await (getSupabase().from('site_content') as any)
-    .upsert({ id, value: sanitized, updated_at: new Date().toISOString() })
-    .eq('id', id);
+  const { error } = await getSupabase()
+    .from('site_content')
+    .upsert({ id, value: sanitized, updated_at: new Date().toISOString() });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('[content]', error);
+    return NextResponse.json({ error: 'Không lưu được nội dung.' }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
@@ -124,12 +90,14 @@ export async function PUT(req: NextRequest) {
 
 /* ─── PATCH /api/content → batch upsert (admin only) ─── */
 export async function PATCH(req: NextRequest) {
-  const token = getTokenFromCookie(req);
-  if (!token || !verifyToken(token)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdmin(req, 'content');
+  if (auth.res) return auth.res;
 
-  const { entries } = await req.json();
+  const contentLength = Number(req.headers.get('content-length') ?? 0);
+  if (contentLength > 2_000_000) {
+    return NextResponse.json({ error: 'Dữ liệu quá lớn.' }, { status: 413 });
+  }
+  const { entries } = await req.json().catch(() => ({}));
   if (!Array.isArray(entries) || entries.length === 0) {
     return NextResponse.json({ error: 'Missing entries array' }, { status: 400 });
   }
@@ -139,16 +107,21 @@ export async function PATCH(req: NextRequest) {
   }
 
   const now = new Date().toISOString();
-  const rows = entries.map((e: { id: string; value: string }) => ({
-    id: e.id,
-    value: e.value ? sanitizeContent(e.value) : '',
-    updated_at: now,
-  }));
+  const rows: { id: string; value: string; updated_at: string }[] = [];
+  for (const entry of entries) {
+    const id = typeof entry === 'object' && entry ? (entry as { id?: unknown }).id : null;
+    const value = typeof entry === 'object' && entry ? (entry as { value?: unknown }).value : null;
+    if (!validateContentKey(id) || !validateContentValue(value)) {
+      return NextResponse.json({ error: 'Batch chứa id/value không hợp lệ.' }, { status: 400 });
+    }
+    rows.push({ id, value: value ? sanitizeContent(value) : '', updated_at: now });
+  }
 
-  const { error } = await (getSupabase().from('site_content') as any).upsert(rows);
+  const { error } = await getSupabase().from('site_content').upsert(rows);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('[content]', error);
+    return NextResponse.json({ error: 'Không lưu được nội dung.' }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true, count: rows.length });

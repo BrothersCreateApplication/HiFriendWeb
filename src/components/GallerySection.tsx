@@ -94,7 +94,6 @@ export default function GallerySection() {
 
   // Ảnh đang rê chuột: đổi qua các ảnh phụ mỗi 0.9s (không đổi khi đang kéo)
   useEffect(() => {
-    setPreviewIdx(0);
     if (hovered === null || held) return;
     const t = setInterval(() => setPreviewIdx((p) => p + 1), 900);
     return () => clearInterval(t);
@@ -138,7 +137,11 @@ export default function GallerySection() {
         <div
           key={`${prefix}${i}`}
           className="relative w-[55vw] h-[55vw] md:w-[42vw] md:h-[42vw] lg:w-[32vw] lg:h-[32vw] max-w-[500px] max-h-[500px] mr-4 md:mr-6 flex-shrink-0 overflow-hidden bg-neutral-100"
-          onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(key)}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== "mouse") return;
+            setPreviewIdx(0);
+            setHovered(key);
+          }}
           onPointerLeave={() => setHovered((h) => (h === key ? null : h))}
         >
           {item.previews.map((src, pi) => (

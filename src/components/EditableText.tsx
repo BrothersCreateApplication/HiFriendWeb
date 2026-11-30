@@ -29,8 +29,11 @@ export default function EditableText({
 
   // Load from localStorage
   useEffect(() => {
-    setMounted(true);
-    setText(getContent(id, fallback));
+    const frame = requestAnimationFrame(() => {
+      setMounted(true);
+      setText(getContent(id, fallback));
+    });
+    return () => cancelAnimationFrame(frame);
   }, [id, fallback]);
 
   // Listen for external changes

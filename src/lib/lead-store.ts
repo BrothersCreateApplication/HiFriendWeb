@@ -1,3 +1,5 @@
+import "server-only";
+
 // Nơi lưu 2 kho data khách. Tự chọn:
 //   - Có SUPABASE_URL + SUPABASE_SERVICE_KEY → lưu trên Supabase.
 //   - Chưa có → lưu file JSON trong thư mục data/ của web (mỗi kho 1 file riêng):

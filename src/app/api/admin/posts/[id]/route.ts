@@ -18,7 +18,7 @@ async function find(id: number) {
 }
 
 export async function GET(req: NextRequest, ctx: Ctx) {
-  const denied = guardAdmin(req, "posts");
+  const denied = await guardAdmin(req, "posts");
   if (denied) return denied;
   try {
     const { post } = await find(Number((await ctx.params).id));
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
 }
 
 export async function PUT(req: NextRequest, ctx: Ctx) {
-  const auth = requireAdmin(req, "posts");
+  const auth = await requireAdmin(req, "posts");
   if (auth.res) return auth.res;
   try {
     const id = Number((await ctx.params).id);
@@ -56,7 +56,7 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
 }
 
 export async function DELETE(req: NextRequest, ctx: Ctx) {
-  const auth = requireAdmin(req, "posts");
+  const auth = await requireAdmin(req, "posts");
   if (auth.res) return auth.res;
   try {
     const id = Number((await ctx.params).id);

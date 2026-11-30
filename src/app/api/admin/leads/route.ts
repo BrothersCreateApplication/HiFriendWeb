@@ -4,7 +4,7 @@
 // Lưu trên Supabase nếu đã cấu hình, chưa thì lưu file trong thư mục data/ (xem src/lib/lead-store.ts).
 import { NextRequest, NextResponse } from 'next/server';
 import { STATUSES, TABLE, isKind, clean, cleanDate } from '@/lib/leads-server';
-import { requireAdmin } from '@/lib/admin-auth';
+import { canAccess, requireAdmin } from '@/lib/admin-auth';
 import { appendLog } from '@/lib/site-store';
 import { listLeads, getLead, updateLead, storageMode } from '@/lib/lead-store';
 
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
   const kind = sp.get('kind');
   if (!isKind(kind)) return NextResponse.json({ error: 'Thiếu kind' }, { status: 400 });
   // Quyền: Data nhượng quyền (chủ/quản trị/sale), Data đặt chỗ (chủ/quản trị/quản lý chi nhánh – chỉ chi nhánh mình)
-  const auth = requireAdmin(req, kind);
+  const auth = await requireAdmin(req, kind);
   if (auth.res) return auth.res;
   const scopeBranch = auth.session.role === 'branch' ? auth.session.branch ?? '__none__' : null;
 
@@ -56,7 +56,8 @@ export async function GET(req: NextRequest) {
       to: cleanDate(sp.get('to')),
     });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    console.error('[admin-leads]', e);
+    return NextResponse.json({ error: 'Không tải được dữ liệu khách.' }, { status: 500 });
   }
 
   // Chỉ đếm (cho số trên menu và Bảng tin)
@@ -106,10 +107,13 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!requireAdmin(req).session) return requireAdmin(req).res!;
+  const auth = await requireAdmin(req);
+  if (auth.res) return auth.res;
 
   let body: Record<string, unknown>;
   try {
+    const contentLength = Number(req.headers.get('content-length') ?? 0);
+    if (contentLength > 16_000) return NextResponse.json({ error: 'Dữ liệu quá lớn' }, { status: 413 });
     body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Dữ liệu không hợp lệ' }, { status: 400 });
@@ -117,8 +121,7 @@ export async function PATCH(req: NextRequest) {
   const kind = body.kind;
   const id = Number(body.id);
   if (!isKind(kind) || !Number.isInteger(id)) return NextResponse.json({ error: 'Thiếu kind hoặc id' }, { status: 400 });
-  const auth = requireAdmin(req, kind);
-  if (auth.res) return auth.res;
+  if (!canAccess(auth.session.role, kind)) return NextResponse.json({ error: 'Tài khoản của bạn không có quyền với mục này.' }, { status: 403 });
 
   const current = await getLead(kind, id);
   if (!current) return NextResponse.json({ error: 'Không tìm thấy bản ghi' }, { status: 404 });
@@ -159,6 +162,7 @@ export async function PATCH(req: NextRequest) {
     await appendLog({ user: auth.session.name, role: auth.session.role, action: `Cập nhật ${kind === 'franchise' ? 'lead nhượng quyền' : 'đặt chỗ'}`, target: `#${id} ${String(current.name ?? '')}: ${changes.join('; ')}` });
     return NextResponse.json({ ok: true, row });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    console.error('[admin-leads]', e);
+    return NextResponse.json({ error: 'Không cập nhật được dữ liệu khách.' }, { status: 500 });
   }
 }

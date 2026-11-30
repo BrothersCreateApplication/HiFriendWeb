@@ -16,18 +16,31 @@ import type { NextRequest } from 'next/server';
  *   - form-action: 'self' — restrict form submissions to own origin.
  */
 
+const scriptSources = [
+  "'self'",
+  "'unsafe-inline'",
+  ...(process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : []),
+  "https://www.googletagmanager.com",
+  "https://connect.facebook.net",
+].join(" ");
+
 const CSP = [
   "default-src 'self'",
-  // Next.js RSC & dev cần 'unsafe-inline' 'unsafe-eval'; thêm GA4 + Facebook Pixel cho mã đo lường nhập ở admin (26/11/2026)
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://connect.facebook.net",
+  // Next.js cần inline bootstrap; unsafe-eval chỉ bật ở môi trường dev.
+  `script-src ${scriptSources}`,
   "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https: http:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
+  "media-src 'self' https:",
+  "frame-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'self'",
   "object-src 'none'",
+  "manifest-src 'self'",
+  "worker-src 'self' blob:",
+  "upgrade-insecure-requests",
 ].join('; ');
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -35,7 +48,10 @@ const SECURITY_HEADERS: Record<string, string> = {
   'X-Frame-Options': 'DENY',
   'X-XSS-Protection': '0',            // deprecated but disables legacy broken behavior
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'X-Permitted-Cross-Domain-Policies': 'none',
   'Content-Security-Policy': CSP,
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
 };

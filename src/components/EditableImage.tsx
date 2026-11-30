@@ -31,8 +31,11 @@ export default function EditableImage({
   const editorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setMounted(true);
-    setCurrentSrc(getContent(id, fallback));
+    const frame = requestAnimationFrame(() => {
+      setMounted(true);
+      setCurrentSrc(getContent(id, fallback));
+    });
+    return () => cancelAnimationFrame(frame);
   }, [id, fallback]);
 
   useEffect(() => {

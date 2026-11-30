@@ -1,13 +1,9 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { clearSessionCookie, sameOrigin } from '@/lib/admin-auth';
 
-export async function POST() {
+export async function POST(req: NextRequest) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: 'Yêu cầu không hợp lệ.' }, { status: 403 });
   const res = NextResponse.json({ ok: true });
-  res.cookies.set('admin_token', '', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 0, // immediately delete
-  });
+  clearSessionCookie(res);
   return res;
 }

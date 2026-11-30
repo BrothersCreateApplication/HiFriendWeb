@@ -1,6 +1,7 @@
+import "server-only";
+
 // Hàm dùng chung phía server cho 2 kho data khách (chỉ import trong route handler).
 // Kho 1: franchise_leads (nhượng quyền) – Kho 2: game_bookings (đặt chỗ chơi game). Không gộp.
-import crypto from 'crypto';
 import type { NextRequest } from 'next/server';
 import { readDoc } from '@/lib/site-store';
 import type { SiteDoc } from '@/lib/site-types';
@@ -60,44 +61,29 @@ export function cleanDate(v: unknown): string | null {
 const hits = new Map<string, number[]>();
 const WINDOW_MS = 10 * 60 * 1000; // 10 phút
 const MAX_HITS = 5;
+const MAX_RATE_KEYS = 10_000;
 
 export function clientIp(req: NextRequest): string {
-  return (
+  const ip =
+    req.headers.get('x-real-ip')?.trim() ||
     req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'local'
-  );
+    'local';
+  return ip.slice(0, 100);
 }
 
 export function rateLimited(ip: string): boolean {
   const now = Date.now();
+  if (!hits.has(ip) && hits.size >= MAX_RATE_KEYS) {
+    for (const [k, v] of hits) if (!v.some((t) => now - t < WINDOW_MS)) hits.delete(k);
+    if (hits.size >= MAX_RATE_KEYS) {
+      const oldest = hits.keys().next().value;
+      if (oldest) hits.delete(oldest);
+    }
+  }
   const list = (hits.get(ip) || []).filter((t) => now - t < WINDOW_MS);
   list.push(now);
   hits.set(ip, list);
-  if (hits.size > 5000) {
-    for (const [k, v] of hits) if (!v.some((t) => now - t < WINDOW_MS)) hits.delete(k);
-  }
   return list.length > MAX_HITS;
-}
-
-/* ─── Xác thực admin (dùng token cookie hiện có) ─── */
-
-export function isAdminRequest(req: NextRequest): boolean {
-  const token = req.cookies.get('admin_token')?.value;
-  const secret = process.env.TOKEN_SECRET;
-  if (!token || !secret) return false;
-  try {
-    const [b64, sig] = token.split('.');
-    if (!b64 || !sig) return false;
-    const expected = crypto.createHmac('sha256', secret).update(b64).digest('hex');
-    const a = Buffer.from(sig, 'hex');
-    const b = Buffer.from(expected, 'hex');
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-    const payload = JSON.parse(Buffer.from(b64, 'base64').toString());
-    return Date.now() < payload.exp;
-  } catch {
-    return false;
-  }
 }
 
 /* ─── Báo tin Telegram (không bắt buộc: thiếu cấu hình thì bỏ qua) ─── */
