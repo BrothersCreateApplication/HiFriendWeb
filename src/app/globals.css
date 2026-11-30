@@ -1,0 +1,356 @@
+@import "tailwindcss";
+
+/* Druk font-face declarations */
+@font-face {
+  font-family: "Druk";
+  src: url("/fonts/Druk-Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Druk";
+  src: url("/fonts/Druk-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Druk";
+  src: url("/fonts/Druk-Heavy.otf") format("opentype");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Druk Wide";
+  src: url("/fonts/DrukWide-Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Druk Wide";
+  src: url("/fonts/DrukWide-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Druk Wide";
+  src: url("/fonts/DrukWide-Heavy.otf") format("opentype");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme inline {
+  --color-primary-bg: #ffffff;
+  --color-rich-bg: #f5f5f5;
+  --color-card-bg: #fafafa;
+  --color-card-light: #f0f0f0;
+  --color-primary-text: #000000;
+  --color-muted-text: #888888;
+  --color-muted-light: #b8b8b8;
+  --color-accent: #000000;
+  --color-border: #e5e5e5;
+
+  --font-druk: "Inter", "Oswald", sans-serif;
+  --font-druk-wide: "Inter", "Barlow Condensed", sans-serif;
+  --font-heading: "Inter", "Oswald", sans-serif;
+  --font-body: var(--font-body), "Inter", sans-serif;
+
+  --breakpoint-xs: 475px;
+  --breakpoint-2xl: 1536px;
+  --breakpoint-3xl: 1920px;
+
+  --container-7xl: 1600px;
+}
+
+/* Fluid container — scales with viewport, caps at 1600px */
+.container-fluid {
+  width: 100%;
+  max-width: min(92vw, 1600px);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(1rem, 3vw, 4rem);
+  padding-right: clamp(1rem, 3vw, 4rem);
+}
+
+/* Fluid section spacing */
+.section-padding {
+  padding-top: clamp(2rem, 4vh, 5rem);
+  padding-bottom: clamp(2rem, 4vh, 5rem);
+}
+.section-padding-sm {
+  padding-top: clamp(1.25rem, 2.5vh, 3rem);
+  padding-bottom: clamp(1.25rem, 2.5vh, 3rem);
+}
+.section-padding-lg {
+  padding-top: clamp(3rem, 6vh, 7rem);
+  padding-bottom: clamp(3rem, 6vh, 7rem);
+}
+
+/* Fluid grid gap utility */
+.gap-fluid {
+  gap: clamp(0.75rem, 2vw, 2rem);
+}
+
+/* dvh support: full viewport that accounts for mobile chrome */
+.min-h-dynamic {
+  min-height: 100dvh;
+}
+.h-dynamic {
+  height: 100dvh;
+}
+
+/* Fluid max-width for all containers — scales on ultra-wide, keeps centered on normal */
+.max-w-7xl {
+  max-width: min(92vw, 1600px) !important;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+::-webkit-scrollbar-thumb {
+  background: #cccccc;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #999999;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background: #ffffff;
+  color: #000000;
+  font-family: var(--font-body);
+  /* Chữ nội dung: Inter Light (300). Chỗ nào có class font-medium/semibold/bold thì vẫn giữ độ đậm riêng */
+  font-weight: 300;
+  font-size: clamp(13px, 1vw + 8px, 15px);
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* In đậm trong đoạn văn (Markdown bài viết…) vẫn đậm rõ khi nền chữ là Light */
+@layer base {
+  b, strong { font-weight: 700; }
+}
+
+/* Fluid heading sizes via utility classes */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+/* 100 Thieves-style label text */
+.label-small {
+  font-family: var(--font-druk-wide), "Barlow Condensed", sans-serif;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  line-height: 1.1;
+}
+
+/* Headings: uppercase, bold, tight tracking (matching SỨ MỆNH section style) */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+::selection {
+  background: #000000;
+  color: #ffffff;
+}
+
+/* Marquee ticker animation */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+.animate-marquee {
+  animation: marquee 20s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 0px) {
+  .animate-marquee { animation: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+.animate-marquee-once {
+  animation-name: marquee;
+  animation-duration: 15s;
+  animation-timing-function: linear;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+
+/* Smooth image zoom on hover */
+.img-zoom {
+  overflow: hidden;
+}
+.img-zoom img {
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.img-zoom:hover img {
+  transform: scale(1.08);
+}
+
+/* Modern button lift effect */
+.btn-lift {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-lift:hover {
+  transform: translateY(-2px);
+}
+.btn-lift:active {
+  transform: translateY(0);
+}
+
+/* Card hover lift */
+.card-lift {
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+}
+
+/* Vertical section label (100 Thieves style) */
+.section-label-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+/* 100 Thieves-style horizontal scroll container */
+.scroll-container {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+}
+.scroll-container::-webkit-scrollbar { display: none; }
+.scroll-container:active { cursor: grabbing; }
+
+/* Font utility classes */
+.font-druk { font-family: var(--font-druk), "Oswald", sans-serif; }
+.font-druk-wide { font-family: var(--font-druk-wide), "Barlow Condensed", sans-serif; }
+.font-suisse { font-family: var(--font-body), "Inter", sans-serif; }
+
+/* ===== MOBILE-FIRST TOUCH & READABILITY ===== */
+
+/* Buttons: minimum touch target height 44px */
+.mobile-touch,
+button,
+a[class*="btn"],
+a[class*="button"],
+a[class*="cta"] {
+  @media (max-width: 767px) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* Reduce section padding on small phones */
+@media (max-width: 420px) {
+  .max-w-7xl > .px-5 {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+}
+
+/* Responsive heading clamp overrides */
+.mobile-heading {
+  font-size: clamp(1.5rem, 8vw, 3.75rem) !important;
+}
+
+/* Smooth image rendering on mobile */
+img {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Better horizontal scroll on mobile */
+.horizontal-scroll {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* Prevent text size adjustment on landscape mobile */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ===== Nút dùng chung (trang About Us, Hệ thống HF…) — 20/11/2026: hiệu ứng đơn giản =====
+   Rê chuột: nền đen chuyển xanh, mũi tên nhích sang phải. Bấm: hơi lún xuống. */
+.hf-cta{position:relative;-webkit-tap-highlight-color:transparent;transition:background-color .2s ease,transform .15s ease}
+.hf-cta-bar{display:none}
+.hf-cta-arrow{transition:transform .2s ease}
+@media (hover:hover){
+  .hf-cta:hover{background-color:#23c3f3}
+  .hf-cta:hover .hf-cta-arrow{transform:translateX(4px)}
+}
+.hf-cta:active{transform:scale(.98)}
+.hf-cta:focus-visible{outline:2px solid #23c3f3;outline-offset:3px}
+
+/* ===== Bo góc ảnh chụp trên web (18/11/2026, sửa lại cùng ngày) =====
+   Chỉ bo ảnh chụp (jpg/webp). KHÔNG bo: ảnh .png (lớp hình trang trí, dấu sao, slogan có hiệu ứng), .svg, logo,
+   ảnh object-contain (logo đối tác) và ảnh có class "no-round".
+   Khung chứa chỉ bị cắt góc (overflow hidden) khi ảnh phủ kín khung (ảnh absolute/fill), để không cắt mất hiệu ứng chuyển động. */
+/* 20/11/2026: Fen chọn TẤT CẢ ảnh chụp góc vuông trên toàn web (thay cho bo 14/18px).
+   Khung chứa ảnh (kể cả khung có class rounded-*) cũng về góc vuông. Ảnh có class "no-round" (ads Double Day bo 10px) giữ nguyên. */
+main img:not([src*=".png"]):not([src*=".svg"]):not([src*="logo"]):not(.object-contain):not(.no-round){border-radius:0}
+main :is(div,a,figure,span,picture):has(> img:not([src*=".png"]):not([src*=".svg"]):not([src*="logo"]):not(.object-contain):not(.no-round)){border-radius:0}
+
+/* ===== Micro-interaction cho headline chi nhánh và tiêu đề mục (18/11/2026) =====
+   Rê chuột vào headline: dấu sao xoay một vòng 1/3 (về đúng hình cũ), hai khung chữ đứng thẳng lại,
+   nhích lên nhẹ, khung thứ hai trễ một nhịp (lớp bóng màu đã bỏ theo yêu cầu, chỉ giữ chuyển động).
+   Bấm/chạm: khung lún xuống nhẹ. Tắt hết khi người dùng chọn giảm chuyển động. */
+.hf-hl{cursor:default;-webkit-tap-highlight-color:transparent}
+.hf-hl-star{transition:rotate .7s cubic-bezier(.34,1.56,.64,1)}
+.hf-hl-box{transition:rotate .4s cubic-bezier(.34,1.56,.64,1),translate .4s cubic-bezier(.34,1.56,.64,1),top .4s cubic-bezier(.34,1.56,.64,1)}
+.hf-hl-box + .hf-hl-box{transition-delay:.06s}
+@media (hover:hover){
+  .hf-hl:hover .hf-hl-star{rotate:128deg}
+  /* top:0 để các khung đang lệch lên/xuống (trang Hợp tác nhượng quyền) về thẳng một hàng khi rê chuột */
+  .hf-hl:hover .hf-hl-box{rotate:0deg;translate:0 -3px;top:0}
+}
+.hf-hl:active .hf-hl-box{translate:0 1px;transition-duration:.12s;transition-delay:0s}
+@media (prefers-reduced-motion: reduce) and (max-width: 0px){.hf-hl-star,.hf-hl-box{transition:none}}
+
+/* Trang bài viết: ảnh góc vuông, bỏ bo tròn chung (19/11/2026) */
+main .hf-goc-vuong img:not(.no-round),
+main .hf-goc-vuong :is(div,a,figure,span,picture):has(> img:not(.no-round)){border-radius:0 !important}
+
+/* Ads Double Day: vệt sáng lướt qua + sao lấp lánh (19/11/2026) */
+.hf-ads-shine{background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:250% 100%;background-repeat:no-repeat;animation:hf-ads-shine 3.2s ease-in-out infinite}
+@keyframes hf-ads-shine{0%{background-position:150% 0}55%,100%{background-position:-60% 0}}
+.hf-ads-sparkle{transform:translate(-50%,-50%) scale(0);filter:drop-shadow(0 0 4px rgba(255,255,255,.9));animation:hf-ads-sparkle 2.4s ease-in-out infinite}
+@keyframes hf-ads-sparkle{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(0) rotate(0)}50%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(45deg)}}
+@media (prefers-reduced-motion: reduce) and (max-width: 0px){.hf-ads-shine,.hf-ads-sparkle{animation:none;opacity:0}}
+
+/* Hotline trên thanh menu (20/11/2026): lúc thường vẫn nghiêng như cũ; rê chuột thì 2 khung thẳng lại và căn giữa, không nhích lên */
+@media (hover:hover){.hf-hl-hotline:hover .hf-hl-box{rotate:0deg;translate:0 0}}

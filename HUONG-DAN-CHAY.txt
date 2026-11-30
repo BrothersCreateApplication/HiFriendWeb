@@ -1,0 +1,49 @@
+HƯỚNG DẪN CHẠY WEB HI FRIENDS – BẢN CÓ TRANG QUẢN TRỊ ĐẦY ĐỦ (đóng gói 26/11/2026)
+==================================================================================
+
+1. Giải nén file ZIP. Trong thư mục mã nguồn phải thấy: package.json, src, public, supabase.
+
+2. Cài Node.js bản LTS (20 trở lên) nếu máy chưa có: https://nodejs.org
+   Kiểm tra: mở Command Prompt, gõ  node -v
+
+3. Mở Command Prompt tại thư mục mã nguồn, cài thư viện (lần đầu, mất vài phút):
+   npm ci
+   (nếu báo lỗi thì dùng: npm install)
+
+4. Tạo file .env.local (sao chép từ .env.example rồi điền):
+   - ADMIN_PASSWORD : mật khẩu chủ sở hữu vào /admin (luôn dùng được, dự phòng khi quên tài khoản)
+   - TOKEN_SECRET   : chuỗi ngẫu nhiên, ít nhất 32 ký tự
+   - SUPABASE_URL, SUPABASE_SERVICE_KEY: KHÔNG bắt buộc khi chạy trên máy / VPS (web tự lưu vào file).
+     BẮT BUỘC nếu đưa lên Vercel. Xem HUONG-DAN-SUPABASE.md.
+   Không gửi file .env.local cho người khác, không đưa lên GitHub.
+
+5. Chạy web:
+   npm run build
+   npm run start -- -p 3000
+   rồi mở  http://localhost:3000   (trang quản trị: http://localhost:3000/admin)
+
+6. Đăng nhập trang quản trị:
+   - Chủ sở hữu: bỏ trống email, nhập mật khẩu ADMIN_PASSWORD.
+   - Nhân viên: email + mật khẩu do Chủ sở hữu / Quản trị tạo ở mục Nhân viên.
+
+CÁC MỤC TRONG TRANG ADMIN
+-------------------------
+Nội dung : Bảng tin, Bài viết, Thư viện ảnh, Data nhượng quyền, Data đặt chỗ
+Website  : Trang chủ (banner, thứ tự khối), Trang (chữ + SEO 5 trang cố định), Chi nhánh (giá giờ, combo, ảnh...),
+           Menu (đầu trang + chân trang), Thông báo (thanh trên cùng, popup, hẹn giờ), Chuyển hướng 301
+Cài đặt  : Thông tin website (liên hệ, SEO mặc định, GA4 / Facebook Pixel, báo tin Telegram),
+           Nhân viên (tài khoản + phân quyền), Nhật ký thao tác, Hướng dẫn
+Chi tiết cách dùng: mục "Hướng dẫn" ngay trong trang admin.
+
+DỮ LIỆU – RẤT QUAN TRỌNG
+------------------------
+Khi chạy trên máy / VPS (chưa có Supabase), mọi thứ sửa ở admin được lưu trong 2 thư mục của web:
+   data/     : data khách (nhượng quyền, đặt chỗ)
+   content/  : bài viết, ảnh tải lên, cài đặt website, tài khoản nhân viên, nhật ký
+Khi cập nhật web lên bản mới: KHÔNG xoá, KHÔNG ghi đè 2 thư mục này (file ZIP không chứa chúng nên giải nén đè lên vẫn giữ).
+Nên sao lưu 2 thư mục này định kỳ.
+
+ĐƯA LÊN HOST
+------------
+Xem HUONG-DAN-DUA-WEB-LEN.md và HUONG-DAN-SUPABASE.md trong thư mục mã nguồn.
+Web có trang quản trị và API nên cần host chạy Node.js (VPS) hoặc Vercel (kèm Supabase), không chạy được trên hosting HTML tĩnh.
